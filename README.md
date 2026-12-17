@@ -1,5 +1,7 @@
 # Simple Binaural
 
+[![a11v lab](https://a11v.dev/badge.svg)](https://a11v.dev/simple-binaural-audio)
+
 DAW 向けの立体音響 (バイノーラル) のオーディオプラグインです。入力の音を、聞き手のまわりの方向・高さ・距離に置き、ヘッドホンで聞いたときに、その位置から聞こえるようにします。Windows x64 と Linux x86_64 向けに、VST® 3 と CLAP の形式で配布します。
 
 A binaural spatializer for DAWs. It places the input around the listener by direction, elevation, distance and room, for headphones. VST® 3 and CLAP formats for Windows x64 and Linux x86_64.
@@ -127,3 +129,11 @@ The source code, workflow, documentation, and logo of this plugin were written w
 ### 1.0.0
 
 - 最初の版です。
+
+---
+
+<img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-light.svg#gh-light-mode-only" alt="a11v lab" width="120"><img src="https://raw.githubusercontent.com/AllegroMoltoV/a11v-dev/main/site/assets/logo-on-dark.svg#gh-dark-mode-only" alt="a11v lab" width="120">
+
+by [a11v lab](https://a11v.dev/simple-binaural-audio).
+
+a11v lab のロゴは、このリポジトリのライセンスの対象外です。 / The a11v lab logo is not covered by this repository's license.
