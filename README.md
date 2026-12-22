@@ -33,10 +33,16 @@ A binaural spatializer for DAWs. It places the input around the listener by dire
 
 ヘッドホンで聞くための処理です。スピーカーで聞くと、方向の効果はほとんど得られません。
 
+## 音源位置のプレビュー
+
+画面左の頭部を基準に、赤い点が音源の設定位置を示します。鼻と FRONT が正面、L と R が聞き手の左右です。プレビューを左右・上下にドラッグすると、視点だけが回転します。音源を動かすには、右側の Azimuth、Elevation、Distance を操作します。DAW のオートメーションにも表示が追従します。
+
+赤い点を手前側で塗りつぶし、奥側で中抜きにします。頭部と点が重なる場合は、視点を横へ回してください。距離の表示を対数で圧縮しているため、実際の設定値を Distance のメートル表示で確認してください。MONO / INACTIVE の表示中は立体音響処理が停止しています。
+
 ## 動作環境
 
 - Windows 10 / 11 x64
-- Linux x86_64
+- Linux x86_64。専用画面には X11 と Cairo が必要です。
 - VST 3 または CLAP に対応した DAW
 
 macOS 向けには配布しません。macOS 向けの配布には、Apple の Developer ID の署名と公証が要るためです。
@@ -69,6 +75,8 @@ gh attestation verify simple-binaural-<版>-<環境>.zip --repo AllegroMoltoV/si
 ## ビルド
 
 CMake 3.21 以降と C++17 のコンパイラーが必要です。Windows では Visual Studio 2022 以降を使い、CMake はインストールされている中で最も新しい Visual Studio を選びます。Linux では GCC を使います。
+
+Linux でのビルドには pkg-config、Cairo と X11 の開発用パッケージが必要です。Ubuntu では pkg-config、libcairo2-dev、libx11-dev を使います。
 
 ```sh
 # Windows
@@ -115,11 +123,17 @@ VST is a registered trademark of Steinberg Media Technologies GmbH.
 
 ## AI 利用開示
 
-このプラグインのソースコード、ワークフロー、文書、ロゴは Anthropic Claude Code で作成しました。要件の決定、ロゴのレビュー、外部への操作の承認は作者が行いました。
+初版のソースコード、ワークフロー、文書、ロゴの作成に Anthropic Claude Code を使いました。音源位置のプレビュー、テスト、関連文書、ワークフローの改修に OpenAI Codex を使いました。要件の決定、ロゴのレビュー、外部への操作の承認を作者が行いました。
 
-The source code, workflow, documentation, and logo of this plugin were written with Anthropic Claude Code. The author decided the requirements, reviewed the logo, and approved each external operation.
+The original source code, workflow, documentation, and logo were created with Anthropic Claude Code. OpenAI Codex assisted with the spatial preview, tests, documentation and workflow updates. The author decided the requirements, reviewed the logo, and approved each external operation.
 
 ## 更新履歴
+
+### 1.1.0
+
+- 頭部と音源位置を表示する 3D プレビューを追加しました。ドラッグで視点を回しても、音源の位置と聞こえ方を維持します。
+- プレビューの横で従来の 5 項目を調整できます。パラメーターの ID と保存形式を維持しました。
+- Linux の専用画面に X11 と Cairo を使います。
 
 ### 1.0.1
 

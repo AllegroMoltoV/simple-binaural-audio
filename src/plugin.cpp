@@ -1,4 +1,5 @@
 #include "plugin-entry.h"
+#include "editor.h"
 
 #include <clap/clap.h>
 #include <clapwrapper/vst3.h>
@@ -19,7 +20,7 @@
 
 namespace {
 
-enum ParamId : clap_id { kAzimuth = 0, kElevation = 1, kDistance = 2, kRoom = 3, kQuality = 4, kParamCount = 5 };
+using namespace sbn;
 
 struct ParamInfo {
 	clap_id id;
@@ -60,6 +61,8 @@ constexpr uint32_t kStateMagic = 0x53424E31; // "SBN1"
 
 struct Plugin {
 	clap_plugin plugin{};
+	Interface view{};
+	std::atomic<bool> retry{};
 	const clap_host *host = nullptr;
 	// Values shared between the main thread and the audio thread.
 	std::array<std::atomic<double>, kParamCount> values{};
@@ -106,6 +109,7 @@ bool pluginInit(const clap_plugin *plugin)
 
 void pluginDestroy(const clap_plugin *plugin)
 {
+	self(plugin)->view.destroy();
 	delete self(plugin);
 }
 
@@ -113,7 +117,7 @@ bool pluginActivate(const clap_plugin *plugin, double sampleRate, uint32_t, uint
 {
 	auto *p = self(plugin);
 	// At a sample rate Resonance Audio cannot handle, the engine passes the input through instead.
-	p->engine.prepare(sampleRate);
+	p->view.spatial = p->engine.prepare(sampleRate);
 	p->active = true;
 	return true;
 }
@@ -122,6 +126,8 @@ void pluginDeactivate(const clap_plugin *plugin)
 {
 	auto *p = self(plugin);
 	p->active = false;
+	p->view.cancel();
+	p->view.spatial = true;
 	p->engine.release();
 }
 
@@ -137,10 +143,17 @@ void pluginReset(const clap_plugin *plugin)
 	self(plugin)->engine.reset();
 }
 
+void exchange(Plugin *p, const clap_input_events *in, const clap_output_events *out)
+{
+	applyEvents(p, in);
+	if (!p->view.edits.send(out, p->values) && !p->retry.exchange(true))
+		p->host->request_callback(p->host);
+}
+
 clap_process_status pluginProcess(const clap_plugin *plugin, const clap_process *process)
 {
 	auto *p = self(plugin);
-	applyEvents(p, process->in_events);
+	exchange(p, process->in_events, process->out_events);
 	const uint32_t frames = process->frames_count;
 	if (process->audio_inputs_count < 1 || process->audio_outputs_count < 1 || frames == 0)
 		return CLAP_PROCESS_CONTINUE;
@@ -254,9 +267,9 @@ bool paramsTextToValue(const clap_plugin *, clap_id id, const char *text, double
 	return true;
 }
 
-void paramsFlush(const clap_plugin *plugin, const clap_input_events *in, const clap_output_events *)
+void paramsFlush(const clap_plugin *plugin, const clap_input_events *in, const clap_output_events *out)
 {
-	applyEvents(self(plugin), in);
+	exchange(self(plugin), in, out);
 }
 
 const clap_plugin_params kParamsExt = {paramsCount, paramsGetInfo, paramsGetValue, paramsValueToText,
@@ -337,6 +350,12 @@ const clap_plugin_latency kLatency = {latencyGet};
 
 const void *pluginGetExtension(const clap_plugin *, const char *id)
 {
+	if (!std::strcmp(id, CLAP_EXT_GUI))
+		return &sbn::gui;
+#ifndef _WIN32
+	if (!std::strcmp(id, CLAP_EXT_TIMER_SUPPORT))
+		return &sbn::timer;
+#endif
 	if (!std::strcmp(id, CLAP_EXT_AUDIO_PORTS))
 		return &kAudioPorts;
 	if (!std::strcmp(id, CLAP_EXT_PARAMS))
@@ -348,12 +367,18 @@ const void *pluginGetExtension(const clap_plugin *, const char *id)
 	return nullptr;
 }
 
-void pluginOnMainThread(const clap_plugin *) {}
+void pluginOnMainThread(const clap_plugin *plugin)
+{
+	auto *p = self(plugin);
+	if (p->retry.exchange(false))
+		p->view.requestFlush();
+}
 
 const clap_plugin *createPlugin(const clap_host *host)
 {
 	auto *p = new Plugin();
 	p->host = host;
+	p->view.host = host;
 	p->plugin.desc = &kDescriptor;
 	p->plugin.plugin_data = p;
 	p->plugin.init = pluginInit;
@@ -395,6 +420,11 @@ const clap_plugin_factory kFactory = {factoryCount, factoryDescriptor, factoryCr
 const clap_plugin_factory_as_vst3 kVst3FactoryInfo = {nullptr, kDescriptor.url, "", nullptr, nullptr};
 
 } // namespace
+
+sbn::Interface &sbn::ui(const clap_plugin *plugin)
+{
+	return self(plugin)->view;
+}
 
 bool sbn_entry_init(const char *)
 {

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(simple-binaural-audio VERSION 1.0.1 LANGUAGES C CXX)
+project(simple-binaural-audio VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -134,7 +134,14 @@ else()
   target_compile_options(resonance-audio PRIVATE -w)
 endif()
 
-add_library(simple-binaural-impl STATIC src/plugin.cpp src/binaural-engine.cpp)
+add_library(simple-binaural-impl STATIC src/plugin.cpp src/binaural-engine.cpp src/editor.cpp src/edits.cpp)
+if(WIN32)
+  target_link_libraries(simple-binaural-impl PRIVATE gdiplus)
+else()
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(GUI REQUIRED IMPORTED_TARGET cairo-xlib x11)
+  target_link_libraries(simple-binaural-impl PRIVATE PkgConfig::GUI)
+endif()
 target_include_directories(simple-binaural-impl PUBLIC src)
 # clapwrapper/vst3.h, for the VST 3 factory information returned in src/plugin.cpp.
 target_include_directories(simple-binaural-impl PRIVATE "${clap-wrapper_SOURCE_DIR}/include")
@@ -208,6 +215,10 @@ install(FILES "${QT3P}/eigen/COPYING.MPL2" DESTINATION THIRD_PARTY_LICENSES RENA
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(editor-test tests/editor-test.cpp src/edits.cpp)
+  target_include_directories(editor-test PRIVATE src)
+  target_link_libraries(editor-test PRIVATE clap)
+  add_test(NAME editor COMMAND editor-test)
   add_executable(binaural-test tests/binaural-test.cpp src/binaural-engine.cpp)
   target_include_directories(binaural-test PRIVATE src)
   target_link_libraries(binaural-test PRIVATE resonance-audio)

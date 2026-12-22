@@ -26,6 +26,15 @@ Install / 導入
 No installer and no network access. The plug-in does not send any audio or data anywhere.
 インストーラーはありません。プラグインは通信しません。音声やデータを外部へ送りません。
 
+Preview / プレビュー
+------------------
+
+Drag the head view to orbit the camera. Only the controls change the sound.
+The red marker shows the source setting. Solid means near side, hollow means far side.
+Distance is compressed visually. Read the value in metres. The Linux editor uses X11 and Cairo.
+頭部の表示をドラッグすると視点だけが回転します。音源の設定位置を示す赤い点を手前側で塗りつぶし、奥側で中抜きにします。
+距離を圧縮して表示します。実際の設定値を Distance で確認してください。Linux の専用画面には X11 と Cairo が必要です。
+
 Parameters / パラメーター
 ------------------------
 
