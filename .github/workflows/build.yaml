@@ -39,6 +39,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install editor build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcairo2-dev libx11-dev xvfb xauth
+
       - name: Configure
         env:
           CONFIGURE: ${{ matrix.configure }}
@@ -70,13 +76,6 @@ jobs:
         env:
           PLATFORM: ${{ matrix.platform }}
         run: bash .github/scripts/fetch-validators.sh "${RUNNER_TEMP}/validators" "${PLATFORM}"
-
-      # pluginval is a GUI application. On Linux it runs under Xvfb, which provides a virtual display.
-      - name: Install Xvfb
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xauth
 
       # pluginval 2 embeds the VST 3 SDK validator and runs it at strictness level 5 and above.
       - name: Validate VST 3 with pluginval
@@ -118,6 +117,8 @@ jobs:
           persist-credentials: false
       - name: Build and test
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libcairo2-dev libx11-dev
           cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSBA_SANITIZE=ON
           cmake --build build --parallel --target binaural-test
           ./build/binaural-test

@@ -1,4 +1,5 @@
 #include "binaural-engine.h"
+#include "position.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,7 +13,6 @@ namespace sbn {
 
 namespace {
 
-constexpr double kPi = 3.14159265358979323846;
 constexpr std::array<vraudio::RenderingMode, 3> kModes{
 	vraudio::kBinauralLowQuality, vraudio::kBinauralMediumQuality, vraudio::kBinauralHighQuality};
 
@@ -111,14 +111,9 @@ void BinauralEngine::setParams(double azimuth, double elevation, double distance
 
 void BinauralEngine::applyParams()
 {
-	// Resonance Audio: x to the right, y up, -z to the front of the listener at the origin.
-	const double az = azimuth_ * kPi / 180.0;
-	const double el = elevation_ * kPi / 180.0;
-	const auto x = float(distance_ * std::cos(el) * std::sin(az));
-	const auto y = float(distance_ * std::sin(el));
-	const auto z = float(-distance_ * std::cos(el) * std::cos(az));
+	const auto point = position(azimuth_, elevation_, distance_);
 	for (const int id : sources_) {
-		api_->SetSourcePosition(id, x, y, z);
+		api_->SetSourcePosition(id, float(point.x), float(point.y), float(point.z));
 		api_->SetSourceRoomEffectsGain(id, float(room_));
 	}
 	paramsChanged_ = false;
